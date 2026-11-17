@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f4f4f5; display: flex; justify-content: center; padding: 2rem 1rem; color: #18181b; }
+  .app { width: 100%; max-width: 420px; }
+  h1 { text-align: center; margin-bottom: 1rem; font-size: 1.4rem; }
+
+  /* Display */
+  .display { background: #18181b; color: #fff; padding: 1rem; border-radius: .75rem; min-height: 3.5rem;
+             font-size: 1.25rem; font-family: ui-monospace, monospace; word-break: break-all; margin-bottom: .5rem; }
+  .display.error { color: #f87171; font-size: .95rem; }
+
+  /* Buttons */
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-bottom: 1.5rem; }
+  .keys button { padding: .85rem; font-size: 1.15rem; border: none; border-radius: .5rem; cursor: pointer;
+                 background: #fff; color: #18181b; box-shadow: 0 1px 2px rgba(0,0,0,.1); transition: background .15s; }
+  .keys button:hover { background: #e4e4e7; }
+  .keys button.op { background: #f0f0f2; font-weight: 600; }
+  .keys button.eq { background: #18181b; color: #fff; }
+  .keys button.clr{ background: #fecaca; color: #7f1d1d; font-weight: 600; }
+  .keys button:active { transform: scale(.97); }
+  .keys button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* History */
+  .history { background: #fff; border-radius: .75rem; box-shadow: 0 1px 2px rgba(0,0,0,.08); overflow: hidden; }
+  .history summary { padding: .75rem 1rem; font-weight: 600; cursor: pointer; border-bottom: 1px solid #e4e4e7; }
+  .history ul { list-style: none; max-height: 240px; overflow-y: auto; }
+  .history li { padding: .5rem 1rem; border-bottom: 1px solid #f4f4f5; font-family: ui-monospace, monospace; font-size: .85rem; display: flex; justify-content: space-between; }
+  .history li:last-child { border-bottom: none; }
+  .history .expr { color: #52525b; }
+  .history .res  { font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🧮 Calculator</h1>
+  <div class="display" id="display">0</div>
+  <div class="keys">
+    <button class="clr" onclick="clearDisplay()">C</button>
+    <button onclick="appendKey('(')">(</button>
+    <button onclick="appendKey(')')">)</button>
+    <button class="op" onclick="appendKey('/')">÷</button>
+    <button onclick="appendKey('7')">7</button>
+    <button onclick="appendKey('8')">8</button>
+    <button onclick="appendKey('9')">9</button>
+    <button class="op" onclick="appendKey('*")">×</button>
+    <button onclick="appendKey('4')">4</button>
+    <button onclick="appendKey('5')">5</button>
+    <button onclick="appendKey('6')">6</button>
+    <button class="op" onclick="appendKey('-')">−</button>
+    <button onclick="appendKey('1')">1</button>
+    <button onclick="appendKey('2')">2</button>
+    <button onclick="appendKey('3')">3</button>
+    <button class="op" onclick="appendKey('+')">+</button>
+    <button onclick="appendKey('0')">0</button>
+    <button onclick="appendKey('.')">.</button>
+    <button class="op" onclick="appendKey('**')">^</button>
+    <button class="eq" onclick="calculate()">=</button>
+  </div>
+
+  <details class="history" id="historyPanel">
+    <summary>History (<span id="historyCount">0</span>)</summary>
+    <ul id="historyList"></ul>
+  </details>
+</div>
+
+<script>
+const display = document.getElementById('display');
+const historyList = document.getElementById('historyList');
+const historyCount = document.getElementById('historyCount');
+
+let expression = '';
+
+function updateDisplay() {
+  display.textContent = expression || '0';
+  display.classList.remove('error');
+}
+
+function appendKey(key) {
+  expression += key;
+  updateDisplay();
+}
+
+function clearDisplay() {
+  expression = '';
+  updateDisplay();
+}
+
+async function calculate() {
+  if (!expression.trim()) return;
+
+  const keys = document.querySelectorAll('.keys button');
+  keys.forEach(k => k.disabled = true);
+
+  try {
+    const res = await fetch('/calculate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expression })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      display.textContent = data.detail || 'Error';
+      display.classList.add('error');
+    } else {
+      display.textContent = data.result;
+      display.classList.remove('error');
+      loadHistory();
+    }
+  } catch (e) {
+    display.textContent = 'Server error';
+    display.classList.add('error');
+  } finally {
+    expression = '';
+    keys.forEach(k => k.disabled = false);
+  }
+}
+
+async function loadHistory() {
+  try {
+    const res = await fetch('/history');
+    const entries = await res.json();
+    historyCount.textContent = entries.length;
+    historyList.innerHTML = '';
+    for (const e of entries) {
+      const li = document.createElement('li');
+      const expr = document.createElement('span');
+      expr.className = 'expr';
+      expr.textContent = e.expression;
+      const res = document.createElement('span');
+      res.className = 'res';
+      res.textContent = '= ' + e.result;
+      li.append(expr, res);
+      historyList.append(li);
+    }
+  } catch (_) { /* ignore */ }
+}
+
+// Load history on page load
+loadHistory();
+</script>
+</body>
+</html>
