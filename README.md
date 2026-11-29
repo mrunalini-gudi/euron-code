@@ -7,15 +7,6 @@ A FastAPI-based calculator with arithmetic endpoints, a safe expression parser, 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)](https://fastapi.tiangolo.com/)
 [![Tests](https://img.shields.io/badge/Tests-26_passing-brightgreen)](tests/test_main.py)
 
-## Screenshots
-
-### Calculator UI (`GET /`)
-
-![Calculator UI](screenshots/calculator-ui.png)
-
-### Swagger Docs (`GET /docs`)
-
-![Swagger Docs](screenshots/swagger-docs.png)
 
 ## Features
 
@@ -203,16 +194,13 @@ python -m pytest tests/ -q
 
 ## Screenshots
 
-### API Docs (`/docs`)
+### Calculator UI (`GET /`)
 
-![API Docs](screenshots/docs.png)
+![Calculator UI](screenshots/calculator-ui.png)
 
-### Calculator App (`/`)
+### Swagger Docs (`GET /docs`)
 
-![Calculator](screenshots/calculator.png)
-
----
->>>>>>> 036e18f1951158c84ad33b557d69ef35124ae3b3
+![Swagger Docs](screenshots/swagger-docs.png)
 
 ## Project Structure
 
