@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator API</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#1a1a2e;color:#eee;display:flex;justify-content:center;align-items:flex-start;min-height:100vh;padding:2rem;gap:2rem}
+.calculator{background:#16213e;border-radius:16px;padding:1.5rem;width:340px;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.display{background:#0f3460;border-radius:10px;padding:1rem;margin-bottom:1rem;text-align:right;min-height:80px;display:flex;flex-direction:column;justify-content:flex-end}
+.display .expression{font-size:.95rem;color:#8899aa;margin-bottom:.25rem;word-break:break-all}
+.display .result{font-size:2rem;font-weight:700;color:#e94560;min-height:2.5rem}
+.display .error{font-size:.85rem;color:#ff6b6b;min-height:1.2rem}
+.buttons{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem}
+.buttons button{padding:.85rem;font-size:1.15rem;border:none;border-radius:8px;cursor:pointer;transition:opacity .15s;font-weight:600}
+.buttons button:hover{opacity:.8}
+.digit{background:#0f3460;color:#eee}
+.operator{background:#e94560;color:#fff}
+.action{background:#533483;color:#eee}
+.equal{background:#e94560;color:#fff;grid-column:span 2}
+.history{background:#16213e;border-radius:16px;padding:1.5rem;width:300px;max-height:520px;box-shadow:0 8px 32px rgba(0,0,0,.4);overflow-y:auto}
+.history h2{font-size:1.1rem;margin-bottom:.75rem;color:#e94560}
+.history-entry{background:#0f3460;border-radius:8px;padding:.6rem .75rem;margin-bottom:.5rem;font-size:.82rem}
+.history-entry .endpoint{color:#8899aa;font-size:.75rem}
+.history-entry .result{font-weight:700;color:#e94560}
+.empty-history{color:#556;font-style:italic}
+</style>
+</head>
+<body>
+<div class="calculator">
+  <div class="display">
+    <div class="expression" id="expression"></div>
+    <div class="result" id="result">&nbsp;</div>
+    <div class="error" id="error"></div>
+  </div>
+  <div class="buttons">
+    <button class="action" onclick="clearAll()">AC</button>
+    <button class="action" onclick="inputChar('(')">(</button>
+    <button class="action" onclick="inputChar(')')">)</button>
+    <button class="operator" onclick="inputChar('/')">/</button>
+    <button class="digit" onclick="inputChar('7')">7</button>
+    <button class="digit" onclick="inputChar('8')">8</button>
+    <button class="digit" onclick="inputChar('9')">9</button>
+    <button class="operator" onclick="inputChar('*')">*</button>
+    <button class="digit" onclick="inputChar('4')">4</button>
+    <button class="digit" onclick="inputChar('5')">5</button>
+    <button class="digit" onclick="inputChar('6')">6</button>
+    <button class="operator" onclick="inputChar('-')">−</button>
+    <button class="digit" onclick="inputChar('1')">1</button>
+    <button class="digit" onclick="inputChar('2')">2</button>
+    <button class="digit" onclick="inputChar('3')">3</button>
+    <button class="operator" onclick="inputChar('+')">+</button>
+    <button class="digit" onclick="inputChar('0')">0</button>
+    <button class="digit" onclick="inputChar('.')">.</button>
+    <button class="operator" onclick="inputChar('**')">^</button>
+    <button class="equal" onclick="calculate()">=</button>
+  </div>
+</div>
+<div class="history">
+  <h2>History</h2>
+  <div id="history-list"><span class="empty-history">No calculations yet</span></div>
+</div>
+<script>
+let current = '';
+const exprEl = document.getElementById('expression');
+const resultEl = document.getElementById('result');
+const errorEl = document.getElementById('error');
+
+function updateDisplay() {
+  exprEl.textContent = current || '';
+}
+
+function inputChar(ch) {
+  current += ch;
+  updateDisplay();
+}
+
+function clearAll() {
+  current = '';
+  resultEl.innerHTML = '&nbsp;';
+  errorEl.textContent = '';
+  updateDisplay();
+}
+
+async function calculate() {
+  if (!current.trim()) return;
+  errorEl.textContent = '';
+  resultEl.innerHTML = '...';
+  try {
+    const resp = await fetch('/calculate', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({expression: current})
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      resultEl.textContent = data.result;
+      errorEl.textContent = '';
+      loadHistory();
+    } else {
+      const data = await resp.json();
+      resultEl.innerHTML = '&nbsp;';
+      errorEl.textContent = data.detail || 'Bad request';
+    }
+  } catch (e) {
+    resultEl.innerHTML = '&nbsp;';
+    errorEl.textContent = 'Cannot reach server';
+  }
+}
+
+async function loadHistory() {
+  try {
+    const resp = await fetch('/history');
+    if (!resp.ok) return;
+    const entries = await resp.json();
+    const container = document.getElementById('history-list');
+    if (!entries.length) {
+      container.innerHTML = '<span class="empty-history">No calculations yet</span>';
+      return;
+    }
+    container.innerHTML = entries.slice().reverse().map(e => {
+      const input = typeof e.input_data === 'object'
+        ? (e.input_data.expression || `a=${e.input_data.a}, b=${e.input_data.b}`)
+        : e.input_data;
+      return `<div class="history-entry"><span class="endpoint">${e.endpoint}</span>: ${input} = <span class="result">${e.result}</span></div>`;
+    }).join('');
+  } catch (e) { /* ignore */ }
+}
+
+// Load history on page load
+loadHistory();
+
+// Refresh history periodically
+setInterval(loadHistory, 3000);
+</script>
+</body>
+</html>
