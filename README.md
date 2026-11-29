@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Calculator API
 
 A FastAPI-based calculator with arithmetic endpoints, a safe expression parser, in-memory history tracking, a single-page calculator UI, and Docker support.
@@ -97,16 +98,126 @@ The image is kept under 200 MB by:
 ## Environment Variables
 
 No environment variables are required for this project. If you add API keys or secrets later, create a `.env` file from the template:
+=======
+# 🧮 Calculator API
+
+A lightweight REST API and web calculator built with **FastAPI** and **Python 3.14**.
+
+- Basic arithmetic: `POST /add`, `/subtract`, `/multiply`, `/divide`, `/power`
+- Safe expression parser: `POST /calculate` (no `eval` / `exec`)
+- Calculation history: `GET /history` (keeps last 20 results)
+- Interactive UI at `http://localhost:8000/`
+- Full API docs at `http://localhost:8000/docs`
+
+---
+
+## Setup
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/<your-username>/calculator-api.git
+cd calculator-api
+```
+
+### 2. Create a virtual environment and install dependencies
+
+```bash
+python -m venv venv
+# On Windows:
+venv\Scripts\activate
+# On macOS / Linux:
+source venv/bin/activate
+
+pip install -r requirements.txt
+```
+
+### 3. (Optional) Create a `.env` file
+>>>>>>> 036e18f1951158c84ad33b557d69ef35124ae3b3
 
 ```bash
 cp .env.example .env
 ```
 
+<<<<<<< HEAD
 Then add your variables to `.env`. The `.env` file is in `.gitignore` and will never be committed.
+=======
+The app works out of the box without any secret keys. Use `.env` only if you add configuration later.
+
+---
+
+## Running locally
+
+```bash
+uvicorn app.main:app --reload --port 8000
+```
+
+Then open **[http://localhost:8000](http://localhost:8000)** in your browser.
+
+- **Calculator UI** → `http://localhost:8000/`
+- **API docs** → `http://localhost:8000/docs`
+- **Health check** → `http://localhost:8000/health`
+
+---
+
+## Docker
+
+### Build the image
+
+```bash
+docker build --no-cache -t calculator-api .
+```
+
+### Run the container
+
+```bash
+docker run -it --rm -p 8000:8000 --name calc calculator-api
+```
+
+The app will be available at **[http://localhost:8000](http://localhost:8000)**.
+
+---
+
+## Tests
+
+```bash
+python -m pytest tests/ -q
+```
+
+---
+
+## API Endpoints
+
+| Method | Path         | Body                              | Description       |
+|--------|-------------|-----------------------------------|-------------------|
+| GET    | `/health`   | —                                 | Health check      |
+| POST   | `/add`      | `{"a": 3, "b": 4}`                | Addition          |
+| POST   | `/subtract` | `{"a": 10, "b": 3}`               | Subtraction       |
+| POST   | `/multiply` | `{"a": 3, "b": 4}`                | Multiplication    |
+| POST   | `/divide`   | `{"a": 10, "b": 2}`               | Division          |
+| POST   | `/power`    | `{"a": 2, "b": 8}`                | Exponentiation    |
+| POST   | `/calculate`| `{"expression": "2 + 3 * 4"}`    | Safe expression   |
+| GET    | `/history`  | —                                 | Last 20 results   |
+
+---
+
+## Screenshots
+
+### API Docs (`/docs`)
+
+![API Docs](screenshots/docs.png)
+
+### Calculator App (`/`)
+
+![Calculator](screenshots/calculator.png)
+
+---
+>>>>>>> 036e18f1951158c84ad33b557d69ef35124ae3b3
 
 ## Project Structure
 
 ```
+<<<<<<< HEAD
 app/
   main.py            — FastAPI application (routes, expression parser, models)
   static/
@@ -121,3 +232,26 @@ Dockerfile           — Optimized slim image
 .env.example         — Template for environment variables
 prompts.md           — Detailed usage prompts and reference
 ```
+=======
+├── app/
+│   ├── __init__.py
+│   ├── main.py          # FastAPI app & routes
+│   ├── models.py        # Pydantic request/response models
+│   └── parser.py        # Safe recursive-descent expression parser
+├── static/
+│   └── index.html       # Calculator UI
+├── tests/
+│   └── test_main.py     # Pytest test suite
+├── Dockerfile
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Security
+
+- **No `eval` / `exec`**: expression parsing uses a hand-written recursive-descent parser.
+- **XSS-protected UI**: history entries are rendered via `textContent` (not `innerHTML`).
+- **Parameterised**: all API input is validated through Pydantic models.
+>>>>>>> 036e18f1951158c84ad33b557d69ef35124ae3b3
