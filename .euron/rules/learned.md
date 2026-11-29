@@ -3,7 +3,7 @@
 
 # Learned in this project
 
-- Tests: `python -m pytest -q 2>&1` works here (passed 4x, last 2026-11-29). Use it to verify changes.
+- Tests: `python -m pytest -q 2>&1` works here (passed 5x, last 2026-11-29). Use it to verify changes.
 - Tests: `python -m pytest tests/test_main.py -v 2>&1` works here (passed 1x, last 2026-11-29). Use it to verify changes.
 
 ## Security (from .euron/security/assessment.md)
