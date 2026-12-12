@@ -36,14 +36,7 @@ def _tokenize(text: str) -> list[str]:
             i += 2
             continue
         if ch in "+-*/":
-            # Handle leading minus as part of the number
-            if ch == "-" and (not tokens or tokens[-1] in ("+", "-", "*", "/", "(")):
-                i += 1
-                continue
-            if ch == "+" and (not tokens or tokens[-1] in ("+", "-", "*", "/", "(")):
-                # Unnecessary leading +; skip it
-                i += 1
-                continue
+            # Unary vs. binary +/- is decided by the parser, not here
             tokens.append(ch)
             i += 1
             continue
@@ -55,7 +48,7 @@ def _tokenize(text: str) -> list[str]:
             tokens.append(")")
             i += 1
             continue
-        # Number (integer or decimal, possibly with leading sign handled above)
+        # Number (integer or decimal)
         if ch.isdigit() or ch == ".":
             j = i
             while j < len(text) and (text[j].isdigit() or text[j] == "."):
@@ -64,20 +57,7 @@ def _tokenize(text: str) -> list[str]:
             i = j
             continue
         raise ParseError(f"Unexpected character: {ch!r}")
-    # Attach leading unary signs only (at start or after operator/open-paren)
-    result: list[str] = []
-    i = 0
-    while i < len(tokens):
-        if tokens[i] == "-":
-            if not result or result[-1] in ("+", "-", "*", "/", "("):
-                # Unary minus — merge with the next number
-                if i + 1 < len(tokens) and _is_number(tokens[i + 1]):
-                    result.append("-" + tokens[i + 1])
-                    i += 2
-                    continue
-        result.append(tokens[i])
-        i += 1
-    return result
+    return tokens
 
 
 def _is_number(token: str) -> bool:
@@ -89,7 +69,8 @@ def _is_number(token: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# Recursive-descent parser (precedence: number, ** (right), * /, + -, parens)
+# Recursive-descent parser
+# Precedence, tightest first: parens, ** (right-assoc), unary + -, * /, + -
 # ---------------------------------------------------------------------------
 def _parse_expression(tokens: list[str], pos: int) -> tuple[int, float]:
     return _parse_add_sub(tokens, pos)
@@ -109,11 +90,11 @@ def _parse_add_sub(tokens: list[str], pos: int) -> tuple[int, float]:
 
 
 def _parse_mul_div(tokens: list[str], pos: int) -> tuple[int, float]:
-    pos, left = _parse_power(tokens, pos)
+    pos, left = _parse_unary(tokens, pos)
     while pos < len(tokens) and tokens[pos] in ("*", "/"):
         op = tokens[pos]
         pos += 1
-        pos, right = _parse_power(tokens, pos)
+        pos, right = _parse_unary(tokens, pos)
         if op == "*":
             left = left * right
         else:
@@ -123,12 +104,22 @@ def _parse_mul_div(tokens: list[str], pos: int) -> tuple[int, float]:
     return pos, left
 
 
+def _parse_unary(tokens: list[str], pos: int) -> tuple[int, float]:
+    # A loop, so a long run of signs cannot exhaust the recursion limit
+    negate = False
+    while pos < len(tokens) and tokens[pos] in ("+", "-"):
+        negate ^= tokens[pos] == "-"
+        pos += 1
+    pos, value = _parse_power(tokens, pos)
+    return pos, -value if negate else value
+
+
 def _parse_power(tokens: list[str], pos: int) -> tuple[int, float]:
     pos, base = _parse_atom(tokens, pos)
     if pos < len(tokens) and tokens[pos] == "**":
         pos += 1
-        pos, exp = _parse_atom(tokens, pos)
-        # Right-associative: chain further powers via atom (not power)
+        # Right-associative, and the exponent may be signed: 2 ** -1
+        pos, exp = _parse_unary(tokens, pos)
         return pos, base ** exp
     return pos, base
 
@@ -144,10 +135,6 @@ def _parse_atom(tokens: list[str], pos: int) -> tuple[int, float]:
             raise ParseError("Missing closing parenthesis")
         pos += 1
         return pos, value
-    if token == "-":
-        pos += 1
-        pos, value = _parse_atom(tokens, pos)
-        return pos, -value
     if _is_number(token):
         return pos + 1, float(token)
     raise ParseError(f"Unexpected token: {token!r}")
